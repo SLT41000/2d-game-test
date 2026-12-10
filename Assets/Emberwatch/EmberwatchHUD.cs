@@ -8,10 +8,31 @@ public class EmberwatchHUD
     private readonly Color gold = new Color32(255, 204, 138, 255);
     private readonly Color paper = new Color32(255, 236, 206, 255);
     private GUIStyle text;
+    readonly Texture2D heart=Resources.Load<Texture2D>("Emberwatch/hud-heart"), ember=Resources.Load<Texture2D>("Emberwatch/hud-ember");
+    GUIStyle digits;
+    void PortraitCounters(int lives,int count,int total){
+        var prev=GUI.matrix;
+        float scale=Mathf.Max(1,Screen.width/360f);
+        GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+        Box(new Rect(8,8,146,32),ink);
+        digits??=new GUIStyle(GUI.skin.label){font=opts.Font,fontSize=18,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft,wordWrap=false,padding=new RectOffset()};
+        digits.normal.textColor=paper;
+        GUI.DrawTexture(new Rect(14,16,16,16),heart);
+        GUI.Label(new Rect(34,8,42,32),$"{lives}/3",digits);
+        GUI.DrawTexture(new Rect(82,16,16,16),ember);
+        GUI.Label(new Rect(102,8,46,32),$"{count}/{total}",digits);
+        GUI.matrix=prev;
+    }
     private readonly HarborOptions opts;
     public bool OptionsOpen {get; set;}
     public EmberwatchHUD(HarborOptions opts){this.opts=opts;}
     string T(string key)=>opts.T(key);
+    readonly System.Collections.Generic.Dictionary<string,Texture2D> shaped = new();
+    void Caption(Rect r,string key,bool center=false) {
+        if (!shaped.TryGetValue(key,out var tex)) shaped[key]=tex=Resources.Load<Texture2D>("Emberwatch/SettingsText/"+key);
+        float w=tex.width*.5f,h=tex.height*.5f;
+        GUI.DrawTexture(new Rect(center?r.center.x-w/2:r.x,r.center.y-h/2,w,h),tex);
+    }
     private void Box(Rect area, Color color)
     {
         GUI.color = color;
@@ -51,20 +72,35 @@ public class EmberwatchHUD
             GUI.matrix = Matrix4x4.Scale(new Vector3(uiScale,uiScale,1));
             float y=panel.y, left=panel.x+22, inner=panel.width-50;
             Box(panel,ink);
-            Label(new Rect(left,y+8,inner,36),"Settings",24,paper,true);
+            var title=new Rect(left,y+8,inner,36);
+            if(opts.Thai)Caption(title,"title"); else Label(title,"Settings",24,paper,true);
             var style=new GUIStyle(GUI.skin.button){font=opts.Font,fontSize=18};
-            if(GUI.Button(new Rect(left,y+50,inner,35),opts.Thai?"ภาษา: ไทย   /   English":"Language: English   /   ไทย",style))opts.Set(!opts.Thai,opts.Volume,opts.Guides);
-            Label(new Rect(left,y+90,inner,32),T("Sound volume")+"   "+Mathf.RoundToInt(opts.Volume*100)+"%",18,paper);
+            var lang=new Rect(left,y+50,inner,35);
+            if(GUI.Button(lang,GUIContent.none,style))opts.Set(!opts.Thai,opts.Volume,opts.Guides);
+            Caption(lang,opts.Thai?"lang-th":"lang-en",true);
+            var volume=new Rect(left,y+90,inner,32);
+            if(opts.Thai)Caption(volume,"sound"); else Label(volume,"Sound volume",18,paper);
+            Label(new Rect(left+inner-60,volume.y,60,32),Mathf.RoundToInt(opts.Volume*100)+"%",18,paper);
             float v=GUI.HorizontalSlider(new Rect(left,y+124,inner,20),opts.Volume,0,1);
             if(!Mathf.Approximately(v,opts.Volume))opts.Set(opts.Thai,v,opts.Guides);
-            if(GUI.Button(new Rect(left,y+148,inner,34),T("Movement tips")+": "+T(opts.Guides?"On":"Off"),style))opts.Set(opts.Thai,opts.Volume,!opts.Guides);
-            if(GUI.Button(new Rect(left,y+194,160,34),T("Back")+" [Esc]",style))OptionsOpen=false;
+            bool stacked=inner<280;
+            var tips=new Rect(left,y+144,inner,34);
+            if(opts.Thai)Caption(tips,"tips");else Label(tips,"Movement tips",18,paper);
+            var toggle=new Rect(left+inner-60,y+(stacked?190:144),60,34);
+            if(GUI.Button(toggle,opts.Thai?"":T(opts.Guides?"On":"Off"),style))opts.Set(opts.Thai,opts.Volume,!opts.Guides);
+            if(opts.Thai)Caption(toggle,opts.Guides?"on":"off",true);
+            var back=new Rect(left,y+194,120,34);
+            if(GUI.Button(back,opts.Thai?"":"Back [Esc]",style))OptionsOpen=false;
+            if(opts.Thai)Caption(back,"back",true);
         }
         else if (state == EmberwatchGame.ScreenState.Playing)
         {
+            if(Screen.height>Screen.width) PortraitCounters(lives,count,total);
+            else {
             Box(new Rect(16, 16, 260, 38), ink);
             Label(new Rect(26, 16, 110, 38), T("LIFE")+"   " + lives + " / 3", 16, paper, true);
             Label(new Rect(140, 16, 125, 38), T("EMBERS")+"   " + count + " / " + total, 16, gold, true);
+            }
             if (!string.IsNullOrEmpty(hint))
             {
                 Box(new Rect(16, height - 50, 320, 32), ink);

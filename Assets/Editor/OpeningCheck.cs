@@ -24,6 +24,9 @@ public static class OpeningCheck {
             if(phase==1){Time.captureFramerate=60;game.GetType().GetMethod("Primary",flags).Invoke(game,null);cam.aspect=aspects[trial];p.PlaceAt(new Vector2(4.5f,1.42f)); phase++;return;}
             var level=(CausewayView)game.GetType().GetField("level",flags).GetValue(game);
             if(phase==2){if(Time.timeSinceLevelLoad<.4f||Math.Abs(body.linearVelocityY)>.05f)return;
+                Need(GameObject.Find("story-wharves"),"Missing harbor story layer");
+                Need(GameObject.Find("story-reeds"),"Missing foreground layer");
+                Need(!GameObject.Find("story-lamp"),"Fleet must start dark");
                 Need(level.map.embers[0].x==14,"Ember not in landing lane");
                 Need(GameObject.Find("Grandma Pud"),"grandma missing from harbor");
                 Need(!GameObject.Find("Tueng"),"crab appeared before first light or survived restart");
@@ -51,6 +54,7 @@ public static class OpeningCheck {
                 Need(p.transform.position.y>0&&p.transform.position.x<17,"missed landing");
                 if(level.embers[0].gameObject.activeSelf)return;
                 var crab=GameObject.Find("Tueng");
+                Need(GameObject.Find("story-lamp"),"First Ember should light a returning boat");
                 Need(crab && !crab.GetComponentInChildren<Collider2D>(),"checkpoint crab missing or blocks player");
                 Debug.Log("OPENING landing/pickup x="+p.transform.position.x+" aspect="+cam.aspect);
                 p.PlaceAt(new Vector2(8,-6));phase++;return;}

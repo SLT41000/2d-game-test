@@ -48,6 +48,7 @@ public class EmberwatchGame : MonoBehaviour
         openingLight.SetActive(false);
         cameraLead = new CameraLead();
         collected = 0;
+        level.SignalFleet(0);
         elapsed = immunity = hintUntil = 0;
         checkpoint = SpawnPoint(level.map.spawn);
         hero.PlaceAt(checkpoint);
@@ -121,6 +122,7 @@ public class EmberwatchGame : MonoBehaviour
             if (!crossedFirst && Vector2.Distance(position, ember.transform.position) > 1.35f) continue;
             ember.gameObject.SetActive(false);
             collected++;
+            level.SignalFleet(collected);
             checkpoint = SpawnPoint(site.x);
             if (i == 0) openingLight.SetActive(true);
             ShowHint("Ember recovered  /  Checkpoint lit");
@@ -172,9 +174,7 @@ public class EmberwatchGame : MonoBehaviour
             x = Mathf.Lerp(x, framed, blend);
         }
         lens.transform.position = new Vector3(Mathf.Round(x * 16) / 16, 3.8f, -10);
-        var backdrop = level.bay.transform;
-        backdrop.position = new Vector3(x - (x - 22) * .13f, 3.8f, 0);
-        backdrop.localScale = Vector3.one * Mathf.Max(1, lens.orthographicSize / 7.5f);
+        level.FrameBay(x,lens.orthographicSize,elapsed);
     }
 
     private void OnGUI()

@@ -93,6 +93,7 @@ public sealed class HarborNpcs
 
 #if UNITY_5_3_OR_NEWER
     GUIStyle caption;
+    readonly Texture2D[] thaiCaption = new Texture2D[3];
     public void Draw(HarborOptions options)
     {
         if (!near) return;
@@ -103,6 +104,16 @@ public sealed class HarborNpcs
         caption.fontSize = Mathf.Clamp(Screen.width/32,16,24);
         string line = options.T(Line ?? "[ E ]  คุยกับยายพุด");
         float w = Mathf.Min(Screen.width-24,560);
+        if(options.Thai){
+            int i=talk<0?0:talk<3.2f?1:2;
+            var art=thaiCaption[i] ?? (thaiCaption[i]=Resources.Load<Texture2D>(Folder+"SettingsText/"+(i==0?"pud-prompt":i==1?"pud-one":"pud-two")));
+            float scale=Mathf.Min(caption.fontSize/32f,(w-16)/art.width);
+            float aw=art.width*scale, ah=art.height*scale;
+            var area=new Rect((Screen.width-w)/2,Screen.height-ah-36,w,ah+16);
+            GUI.Box(area,GUIContent.none,caption);
+            GUI.DrawTexture(new Rect(area.center.x-aw/2,area.y+8,aw,ah),art);
+            return;
+        }
         float h = caption.CalcHeight(new GUIContent(line),w) + 12;
         GUI.Box(new Rect((Screen.width-w)/2, Screen.height-h-20,w,h),line,caption);
     }

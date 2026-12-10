@@ -30,12 +30,22 @@ public class CausewayView
     public readonly List<Enemy> guards = new();
     public readonly SpriteRenderer flame;
     public readonly SpriteRenderer bay;
+    readonly SpriteRenderer wharf, reeds, reedsNext;
+    readonly SpriteRenderer[] boats=new SpriteRenderer[3], lamps=new SpriteRenderer[3];
 
     public CausewayView(Transform root, Action onDefeat)
     {
         this.root = root;
         map = JsonUtility.FromJson<Causeway>(Resources.Load<TextAsset>("Emberwatch/causeway").text);
-        bay = Draw("bay", Vector2.zero, -20);
+        bay = Draw("story-sky", Vector2.zero, -20);
+        wharf=Draw("story-wharves",Vector2.zero,-16);
+        reeds=Draw("story-reeds",Vector2.zero,6);
+        reedsNext=Draw("story-reeds",Vector2.zero,6);
+        for(int i=0;i<boats.Length;i++) {
+            boats[i]=Draw("story-boat",Vector2.zero,-12);
+            lamps[i]=Draw("story-lamp",Vector2.zero,-11);
+        }
+        SignalFleet(0);
         foreach (Island island in map.islands)
         {
             var art = Draw(island.art, new Vector2(island.left + island.width / 2, island.top - 3.25f), -2);
@@ -61,6 +71,28 @@ public class CausewayView
         Draw("beacon", new Vector2(map.beacon, map.GroundAt(map.beacon) + 3.5f), -4);
         flame = Draw("ember", new Vector2(map.beacon, map.GroundAt(map.beacon) + 5.15f), -3);
         flame.gameObject.SetActive(false);
+    }
+
+    public void SignalFleet(int lights) {
+        for(int i=0;i<lamps.Length;i++) lamps[i].gameObject.SetActive(i<lights);
+    }
+
+    public void FrameBay(float cameraX,float halfHeight,float time) {
+        static float Snap(float n)=>Mathf.Round(n*16)/16;
+        bay.transform.position=new Vector3(Snap(cameraX-(cameraX-25)*.08f),3.8f,0);
+        // Keep the waterline behind the wharf, including tall phone viewports.
+        bay.transform.localScale=Vector3.one*Mathf.Max(1,halfHeight/14.5f);
+        wharf.transform.position=new Vector3(Snap(cameraX+(25-cameraX)*.42f),2.25f,0);
+        for(int i=0;i<boats.Length;i++) {
+            float x=Snap(cameraX+(16+i*17-cameraX)*.63f);
+            float y=Snap(2.3f+i*.15f+.07f*Mathf.Sin(time*1.8f+i));
+            boats[i].transform.position=new Vector3(x,y,0);
+            lamps[i].transform.position=new Vector3(x,y-.5f,0);
+        }
+        float strip=28f,edge=cameraX-Mathf.Repeat(cameraX*1.18f,strip);
+        float baseY=3.8f-halfHeight+.45f;
+        reeds.transform.position=new Vector3(Snap(edge),baseY,0);
+        reedsNext.transform.position=new Vector3(Snap(edge+strip),baseY,0);
     }
 
     public GameObject BuildOpening()

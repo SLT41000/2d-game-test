@@ -25,6 +25,8 @@ public static class OpeningCheck {
             var level=(CausewayView)game.GetType().GetField("level",flags).GetValue(game);
             if(phase==2){if(Time.timeSinceLevelLoad<.4f||Math.Abs(body.linearVelocityY)>.05f)return;
                 Need(level.map.embers[0].x==14,"Ember not in landing lane");
+                Need(GameObject.Find("Grandma Pud"),"grandma missing from harbor");
+                Need(!GameObject.Find("Tueng"),"crab appeared before first light or survived restart");
                 var patrol = level.map.guards[0];
                 float patrolRight = patrol.x + patrol.range + level.guards[0].GetComponent<SpriteRenderer>().bounds.extents.x;
                 var platform = GameObject.Find("quay2").GetComponent<BoxCollider2D>().bounds;
@@ -48,10 +50,13 @@ public static class OpeningCheck {
                 if(body.linearVelocityY<-.05f||body.linearVelocityY>.05f)return;
                 Need(p.transform.position.y>0&&p.transform.position.x<17,"missed landing");
                 if(level.embers[0].gameObject.activeSelf)return;
+                var crab=GameObject.Find("Tueng");
+                Need(crab && !crab.GetComponentInChildren<Collider2D>(),"checkpoint crab missing or blocks player");
                 Debug.Log("OPENING landing/pickup x="+p.transform.position.x+" aspect="+cam.aspect);
                 p.PlaceAt(new Vector2(8,-6));phase++;return;}
             if(phase==5){if(p.transform.position.y<0)return;
                 Need(Math.Abs(p.transform.position.x-14)<.6f,"wrong checkpoint");Need(GameObject.Find("Opening checkpoint light"),"checkpoint unlit");
+                Need(GameObject.Find("Tueng").GetComponentInChildren<SpriteRenderer>().sprite.name=="crab-sleep","crab not sleeping at checkpoint");
                 phase++;return;}
             if(phase==6){if((float)game.GetType().GetField("immunity",flags).GetValue(game)>0)return;
                 p.GetType().GetField("horizontal",flags).SetValue(p,1f);

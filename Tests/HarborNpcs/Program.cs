@@ -1,0 +1,23 @@
+using System;
+using UnityEngine;
+static void Check(bool ok,string message) { if(!ok) throw new Exception(message); }
+var root=new Transform(); var sound=new AudioSource(); var map=new Causeway();
+var npc=new HarborNpcs(root,map,sound);
+var pud=GameObject.objects["Grandma Pud"]; var crab=GameObject.objects["Tueng"];
+Check(pud.transform.parent==root && crab.transform.parent==root,"NPCs must belong to level");
+Check(pud.renderer.sprite.name=="Emberwatch/grandma-sew" && pud.transform.position.y==1f,"center seated art at ground + half height");
+Check(!crab.activeSelf,"Tueng must be hidden before pickup");
+Console.WriteLine("PASS: harbor staging");
+var hero=new Vector2(0,1.42f);
+npc.Tick(hero,true,0); Check(npc.Line.Contains("เสียงแหบ"),"E starts conversation");
+npc.Tick(hero,false,4); Check(npc.Line.Contains("อย่าเพิ่ง"),"second line");
+npc.Tick(new Vector2(4.5f,1),false,.1f); Check(npc.Line==null,"close before jump");
+npc.Respawn(false,hero); Check(!crab.activeSelf,"fall before pickup");
+npc.FirstPickup(2); npc.Tick(hero,false,1.5f); Check(crab.activeSelf && sound.shots.Count==0,"wait for pickup audio");
+npc.Tick(hero,false,1); npc.FirstPickup(0); npc.Tick(hero,false,4); Check(sound.shots.Count==1,"one chime only");
+hero=new Vector2(14,2); npc.Respawn(true,hero); npc.Tick(hero,false,.2f); Check(crab.renderer.sprite.name.EndsWith("sleep"),"sleep on return");
+npc.Tick(new Vector2(14.2f,2),false,.2f); Check(crab.renderer.sprite.name.EndsWith("eye")&&sound.shots.Count==1,"wake silently");
+npc.Tick(new Vector2(15,2),false,.5f); Check(crab.renderer.sprite.name.EndsWith("eye"),"hold the raised shell");
+npc.Tick(new Vector2(15,2),false,1f); Check(crab.renderer.sprite.name.EndsWith("sleep")&&sound.shots.Count==1,"settle silently after watching");
+npc.ResetRun(); Check(!crab.activeSelf && npc.Line==null,"reset both NPCs");
+Console.WriteLine("PASS: optional talk, proximity exit, pickup audio ordering, silent wake, restart");

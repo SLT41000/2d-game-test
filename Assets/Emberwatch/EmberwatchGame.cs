@@ -9,8 +9,10 @@ public class EmberwatchGame : MonoBehaviour
     private CameraLead cameraLead;
     private SpriteRenderer heroArt;
     private CausewayView level;
+    private HarborNpcs harbor;
     private AudioSource sound;
     private EmberwatchHUD hud;
+    private HarborOptions options;
     private ScreenState state;
     private Vector2 checkpoint;
     private int lives, collected;
@@ -27,8 +29,12 @@ public class EmberwatchGame : MonoBehaviour
         heroArt = hero.GetComponentInChildren<SpriteRenderer>();
         heroArt.sortingOrder = 3;
         sound = gameObject.AddComponent<AudioSource>();
-        hud = new EmberwatchHUD();
-        level = new CausewayView(new GameObject("The Ashen Causeway").transform, () => Chime("strike"));
+        options = new HarborOptions("emberwatch.options.");
+        sound.volume = options.Volume;
+        hud = new EmberwatchHUD(options);
+        var coast = new GameObject("The Ashen Causeway").transform;
+        level = new CausewayView(coast, () => Chime("strike"));
+        harbor = new HarborNpcs(coast, level.map, sound);
         ResetRun();
         SetState(ScreenState.Title);
     }
@@ -36,6 +42,7 @@ public class EmberwatchGame : MonoBehaviour
     private void ResetRun()
     {
         lives = 3;
+        harbor.ResetRun();
         moved = false;
         if (!openingLight) openingLight = level.BuildOpening();
         openingLight.SetActive(false);
@@ -68,6 +75,8 @@ public class EmberwatchGame : MonoBehaviour
 
     private void Update()
     {
+        sound.volume = options.Volume;
+        if(hud.OptionsOpen){if(Input.GetKeyDown(KeyCode.Escape))hud.OptionsOpen=false;return;}
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             if (state == ScreenState.Playing) SetState(ScreenState.Paused);
@@ -84,6 +93,7 @@ public class EmberwatchGame : MonoBehaviour
         immunity -= Time.deltaTime;
         heroArt.enabled = immunity <= 0 || Mathf.FloorToInt(immunity * 10) % 2 == 0;
         Vector2 position = hero.transform.position;
+        harbor.Tick(position, Input.GetKeyDown(KeyCode.E), Time.deltaTime);
         if (Mathf.Abs(position.x - level.map.spawn) > .6f) moved = true;
         if (position.y < -4)
         {
@@ -114,7 +124,9 @@ public class EmberwatchGame : MonoBehaviour
             checkpoint = SpawnPoint(site.x);
             if (i == 0) openingLight.SetActive(true);
             ShowHint("Ember recovered  /  Checkpoint lit");
-            Chime("pickup");
+            var pickup = Resources.Load<AudioClip>("Emberwatch/pickup");
+            sound.PlayOneShot(pickup);
+            if (i == 0) harbor.FirstPickup(pickup.length);
         }
 
         if (Mathf.Abs(position.x - level.map.beacon) > 1.3f) return;
@@ -135,6 +147,7 @@ public class EmberwatchGame : MonoBehaviour
         if (lives == 0) { SetState(ScreenState.Lost); return; }
         hero.PlaceAt(checkpoint);
         immunity = 1.6f;
+        harbor.Respawn(openingLight.activeSelf && Mathf.Approximately(checkpoint.x, level.map.embers[0].x), checkpoint);
         ShowHint("Returned to the last light");
     }
 
@@ -166,7 +179,7 @@ public class EmberwatchGame : MonoBehaviour
 
     private void OnGUI()
     {
-        if (state == ScreenState.Playing && openingLight && !openingLight.activeSelf)
+        if (state == ScreenState.Playing && openingLight && !openingLight.activeSelf && options.Guides)
         {
             float px = hero.transform.position.x;
             if (!moved || (px >= 2.5f && px < 7f))
@@ -176,6 +189,7 @@ public class EmberwatchGame : MonoBehaviour
             }
         }
         if (hud != null) hud.Draw(state, lives, collected, level.embers.Count, elapsed, hintUntil > elapsed ? hint : "", Primary);
+        if (state == ScreenState.Playing) harbor?.Draw(options);
     }
 
     private void OnDestroy() => Time.timeScale = 1;

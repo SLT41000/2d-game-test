@@ -2,21 +2,39 @@ using UnityEngine;
 
 public class Enemy : MonoBehaviour
 {
-    private SpriteRenderer sr;
-    private int redDuration =1;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Awake()
+    private Vector2 origin;
+    private float patrolRange;
+    private float patrolTime;
+    private SpriteRenderer art;
+    public event System.Action Defeated;
+
+    private void Awake() => art = GetComponent<SpriteRenderer>();
+
+    public void SetPatrol(float range)
     {
-        sr= GetComponent<SpriteRenderer>();
+        origin = transform.position;
+        patrolRange = range;
     }
+
+    public void ResetPatrol()
+    {
+        patrolTime = 0;
+        transform.position = origin;
+        gameObject.SetActive(true);
+    }
+
+    private void Update()
+    {
+        if (patrolRange <= 0) return;
+        patrolTime += Time.deltaTime;
+        float phase = patrolTime * 1.5f / patrolRange;
+        transform.position = origin + new Vector2(Mathf.Sin(phase) * patrolRange, Mathf.Sin(patrolTime * 4) * .08f);
+        art.flipX = Mathf.Cos(phase) < 0;
+    }
+
     public void TakeDamage()
     {
-        sr.color = Color.red;
-        Invoke(nameof(TurnWhite),redDuration);
-    }
-    
-    private void TurnWhite()
-    {
-        sr.color = Color.white;
+        gameObject.SetActive(false);
+        Defeated?.Invoke();
     }
 }

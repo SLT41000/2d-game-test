@@ -1,133 +1,92 @@
-using System;
 using UnityEngine;
 
 public class player : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    // void Start()
-    // {
-
-    // }
-    private Animator animate;
-    private Rigidbody2D rb;
-    public Collider2D[] colliders;
-    [SerializeField] private float moveSpeed = 3.5f;
-    [SerializeField] private float jumpForce = 5f;
-    [Header("Attack")]
-    [SerializeField] private float attackRadius;
+    [SerializeField] private float moveSpeed = 8f;
+    [SerializeField] private float jumpForce = 6.62f;
+    [SerializeField] private float attackRadius = .81f;
     [SerializeField] private Transform attackpoint;
     [SerializeField] private LayerMask whatIsEnemy;
-    private float xInput;
-    private float yInput;
-    private bool isFacingRight = true;
-    private bool isCanMove = true;
-    private bool isCanJump = true;
 
-
+    private Animator animator;
+    private Rigidbody2D body;
+    private Collider2D capsule;
+    private ContactFilter2D groundFilter;
+    private readonly RaycastHit2D[] groundHits = new RaycastHit2D[4];
+    private bool canMove = true;
+    private bool canJump = true;
+    private bool facingRight = true;
+    private float horizontal;
+    private float lastGrounded = float.NegativeInfinity;
+    private float jumpPressed = float.NegativeInfinity;
 
     private void Awake()
     {
-        rb = GetComponent<Rigidbody2D>();
-        animate = GetComponentInChildren<Animator>();
-
+        animator = GetComponentInChildren<Animator>();
+        body = GetComponent<Rigidbody2D>();
+        capsule = GetComponent<Collider2D>();
+        groundFilter.SetNormalAngle(45, 135);
+        groundFilter.useTriggers = false;
     }
 
-    // Update is called once per frame
-    void Update()
+    private void Update()
     {
+        if (Time.timeScale == 0) return;
+        horizontal = Input.GetAxisRaw("Horizontal");
+        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
+            jumpPressed = Time.time;
 
-        HandleMovement();
-        handleInput();
-        handleAnimation();
+        bool grounded = body.linearVelocityY <= .1f && capsule.Cast(Vector2.down, groundFilter, groundHits, .08f) > 0;
+        if (grounded) lastGrounded = Time.time;
 
+        if (grounded && canMove && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.J)))
+            animator.SetTrigger("Attack");
+
+        animator.SetBool("isJumping", !grounded);
+        animator.SetFloat("xVelocity", body.linearVelocityX);
+        animator.SetFloat("yVelocity", body.linearVelocityY);
     }
 
-    private void handleAnimation()
+    private void FixedUpdate()
     {
-        animate.SetFloat("xVelocity", rb.linearVelocity.x);
-        animate.SetFloat("yVelocity", rb.linearVelocity.y);
-        animate.SetBool("isJumping", rb.linearVelocity.y != 0);
+        body.linearVelocityX = canMove ? horizontal * moveSpeed : 0;
+        if (canMove && horizontal != 0 && (horizontal > 0) != facingRight)
+        {
+            facingRight = horizontal > 0;
+            transform.rotation = Quaternion.Euler(0, facingRight ? 0 : 180, 0);
+        }
+        if (canJump && Time.time - lastGrounded <= .09f && Time.time - jumpPressed <= .12f)
+        {
+            body.linearVelocityY = jumpForce;
+            lastGrounded = jumpPressed = float.NegativeInfinity;
+        }
     }
-    private void handleInput()
-    {
-        xInput = Input.GetAxisRaw("Horizontal");
-        yInput = Input.GetAxis("Vertical");
 
-        if (Input.GetKeyDown(KeyCode.Space) && rb.linearVelocity.y == 0)
-            Jump();
-        if (Input.GetKeyDown(KeyCode.Mouse0))
-            Attack();
+    public void PlaceAt(Vector2 position)
+    {
+        body.position = position;
+        body.linearVelocity = Vector2.zero;
+        transform.position = position;
+        animator.Rebind();
+        facingRight = canMove = canJump = true;
+        transform.rotation = Quaternion.identity;
+        horizontal = 0;
+        lastGrounded = jumpPressed = float.NegativeInfinity;
     }
 
     public void DamageEnemies()
     {
-       Collider2D[] enemyColliders = Physics2D.OverlapCircleAll(attackpoint.position, attackRadius, whatIsEnemy);
-       
-       foreach (Collider2D enemy in enemyColliders)
-       {
-            enemy.GetComponent<Enemy>().TakeDamage();
-       }
+        if (attackpoint == null) return;
+        foreach (Collider2D hit in Physics2D.OverlapCircleAll(attackpoint.position, attackRadius, whatIsEnemy))
+            if (hit.TryGetComponent(out Enemy enemy)) enemy.TakeDamage();
     }
 
-    private void Attack()
-    {
-        if (rb.linearVelocity.y == 0)
-        {
-            animate.SetTrigger("Attack");
-            rb.linearVelocity = new Vector2(0, rb.linearVelocityY);
-        }
-    }
+    // These two callbacks are used by the existing attack animation events.
+    public void setIsCanMove(bool value) => canMove = value;
+    public void setIsCanJump(bool value) => canJump = value;
 
-    private void HandleMovement()
+    private void OnDrawGizmosSelected()
     {
-        if (isCanMove)
-        {
-            rb.linearVelocity = new Vector2(xInput * moveSpeed, rb.linearVelocityY);
-            handleFlip();
-        }
-        else
-            rb.linearVelocity = new Vector2(0, rb.linearVelocityY);
+        if (attackpoint != null) Gizmos.DrawWireSphere(attackpoint.position, attackRadius);
     }
-
-    private void Jump()
-    {
-        if (isCanJump)
-            rb.linearVelocityY = jumpForce;
-    }
-
-    private void handleFlip()
-    {
-        if (rb.linearVelocity.x > 0 && !isFacingRight)
-        {
-            Flip();
-        }
-        else if (rb.linearVelocity.x < 0 && isFacingRight)
-        {
-            Flip();
-        }
-    }
-
-    // [ContextMenu("Flip")]
-    private void Flip()
-    {
-        transform.Rotate(0, 180, 0);
-        isFacingRight = !isFacingRight;
-    }
-
-    public void setIsCanMove(bool data)
-    {
-        isCanMove = data;
-    }
-
-    public void setIsCanJump(bool data)
-    {
-        isCanJump = data;
-    }
-
-    private void OnDrawGizmos()
-    {
-        Gizmos.DrawWireSphere(attackpoint.position, attackRadius);
-    }
-    
 }
-

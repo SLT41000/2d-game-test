@@ -1,0 +1,68 @@
+{
+  "spawn": 0,
+  "beacon": 57,
+  "islands": [
+    {
+      "left": -8,
+      "width": 15,
+      "top": 0,
+      "art": "quay0"
+    },
+    {
+      "left": 9,
+      "width": 8,
+      "top": 0.6,
+      "art": "quay1"
+    },
+    {
+      "left": 18.5,
+      "width": 10,
+      "top": 0,
+      "art": "quay2"
+    },
+    {
+      "left": 31,
+      "width": 7,
+      "top": 0.8,
+      "art": "quay3"
+    },
+    {
+      "left": 40,
+      "width": 6,
+      "top": 1.25,
+      "art": "quay4"
+    },
+    {
+      "left": 48.5,
+      "width": 13,
+      "top": 0.5,
+      "art": "quay5"
+    }
+  ],
+  "embers": [
+    {
+      "x": 14,
+      "y": 2
+    },
+    {
+      "x": 33,
+      "y": 2.2
+    },
+    {
+      "x": 43,
+      "y": 2.65
+    }
+  ],
+  "guards": [
+    {
+      "x": 22,
+      "y": 0,
+      "range": 2
+    },
+    {
+      "x": 51.5,
+      "y": 0.5,
+      "range": 1.5
+    }
+  ]
+}

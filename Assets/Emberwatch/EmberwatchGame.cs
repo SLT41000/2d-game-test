@@ -122,7 +122,7 @@ public class EmberwatchGame : MonoBehaviour
             if (!crossedFirst && Vector2.Distance(position, ember.transform.position) > 1.35f) continue;
             ember.gameObject.SetActive(false);
             collected++;
-            level.SignalFleet(collected);
+            level.SignalFleet(collected,elapsed);
             checkpoint = SpawnPoint(site.x);
             if (i == 0) openingLight.SetActive(true);
             ShowHint("Ember recovered  /  Checkpoint lit");

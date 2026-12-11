@@ -32,6 +32,9 @@ public class CausewayView
     public readonly SpriteRenderer bay;
     readonly SpriteRenderer wharf, reeds, reedsNext;
     readonly SpriteRenderer[] boats=new SpriteRenderer[3], lamps=new SpriteRenderer[3];
+    readonly SpriteRenderer[] glints=new SpriteRenderer[3];
+    readonly float[] answerAt=new float[3];
+    int signalled;
 
     public CausewayView(Transform root, Action onDefeat)
     {
@@ -44,6 +47,9 @@ public class CausewayView
         for(int i=0;i<boats.Length;i++) {
             boats[i]=Draw("story-boat",Vector2.zero,-12);
             lamps[i]=Draw("story-lamp",Vector2.zero,-11);
+            glints[i]=Draw("story-lamp",Vector2.zero,-11);
+            glints[i].name="Boat reflection";
+            glints[i].transform.localScale=new Vector3(1.4f,.18f,1);
         }
         SignalFleet(0);
         foreach (Island island in map.islands)
@@ -73,8 +79,12 @@ public class CausewayView
         flame.gameObject.SetActive(false);
     }
 
-    public void SignalFleet(int lights) {
-        for(int i=0;i<lamps.Length;i++) lamps[i].gameObject.SetActive(i<lights);
+    public void SignalFleet(int lights,float time=0) {
+        for(int i=0;i<lamps.Length;i++) {
+            if(i>=lights){ lamps[i].gameObject.SetActive(false); glints[i].gameObject.SetActive(false); }
+            else if(i>=signalled) answerAt[i]=time+.4f;
+        }
+        signalled=lights;
     }
 
     public void FrameBay(float cameraX,float halfHeight,float time) {
@@ -88,6 +98,15 @@ public class CausewayView
             float y=Snap(2.3f+i*.15f+.07f*Mathf.Sin(time*1.8f+i));
             boats[i].transform.position=new Vector3(x,y,0);
             lamps[i].transform.position=new Vector3(x,y-.5f,0);
+            glints[i].transform.position=new Vector3(x,y-1.55f,0);
+            if(i>=signalled || time<answerAt[i]) continue;
+            float age=time-answerAt[i];
+            float pulse=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.35f,age));
+            lamps[i].gameObject.SetActive(true);
+            lamps[i].color=new Color(1,1,1,.68f+.32f*pulse);
+            lamps[i].transform.localScale=Vector3.one*(1+.6f*pulse);
+            glints[i].gameObject.SetActive(pulse>0);
+            glints[i].color=new Color(1,1,1,.7f*pulse);
         }
         float strip=28f,edge=cameraX-Mathf.Repeat(cameraX*1.18f,strip);
         float baseY=3.8f-halfHeight+.45f;

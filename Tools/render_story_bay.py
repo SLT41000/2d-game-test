@@ -7,6 +7,22 @@ def canvas(w,h):
  global im,d
  im=Image.new('RGBA',(w,h)); d=ImageDraw.Draw(im)
 def save(name):
+ # A shared weathered-indigo material ramp. Detail falls away with depth.
+ if name=='story-wharves':
+  for x in (48,198,410,731,882):
+   for k in range(4,39,6): d.line((x+k,67,x+k,90),fill='#444e60')
+   for k in range(2,27,6): d.line((x+8+k,55,x+k,62),fill='#586175')
+   d.line((x-2,64,x+41,64),fill='#697182'); d.rectangle((x+28,72,x+34,78),fill='#384657'); d.line((x+31,72,x+31,78),fill='#566072')
+  for x in (115,345,629,816):
+   for y in (48,62,81): d.line((x-1,y,x+5,y+1),fill='#747887')
+   d.line((x+3,46,x+38,28),fill='#737887'); d.ellipse((x+36,25,x+42,31),outline='#3c495b')
+ if name=='story-boat':
+  d.polygon([(38,10),(42,16),(50,22),(59,28),(69,32),(58,34),(40,34)],fill='#aaa09c',outline='#566071')
+  d.polygon([(40,14),(43,21),(49,26),(56,30),(42,29)],fill='#8b8991'); d.line((41,31,55,32,65,31),fill='#c0b1a1')
+  d.polygon([(46,22),(50,25),(48,28),(44,25)],fill='#757786');d.line((45,24,47,26),fill='#b2a59c')
+  d.line((22,44,41,46,69,46,82,42),fill='#5d6371');d.line((27,47,47,48,73,47),fill='#485366');d.line((43,32,57,32,60,34),fill='#a39791')
+  for x in (29,37,65,74): d.line((x,42,x+1,45),fill='#454858')
+  d.line((32,39,35,26,36,13),fill='#656879');d.line((33,36,36,36),fill='#85828a'); d.line((34,33,36,33),fill='#85828a')
  p=root/(name+'.png'); im.save(p); meta=Path(str(p)+'.meta')
  if not meta.exists(): meta.write_text(re.sub(r'(?m)^guid: .*','guid: '+uuid.uuid5(uuid.NAMESPACE_URL,'emberwatch/scenery/'+name).hex,(root/'bay.png.meta').read_text()))
 r=random.Random(414); canvas(640,480)
@@ -18,6 +34,8 @@ for y in range(480):
 for _ in range(170):
  x=r.randrange(640);y=r.randrange(174);d.point((x,y),fill='#9293ac')
 d.ellipse((390,116,432,158),fill='#dcc4bb');d.ellipse((401,113,430,141),fill='#cec0be')
+for x,y,w in [(355,138,60),(399,141,54),(104,168,79),(211,156,47),(445,156,62)]:
+ d.polygon([(x,y+2),(x+9,y),(x+w//2,y),(x+w//2+4,y-1),(x+w,y),(x+w-8,y+2)],fill='#82758b')
 for n,c,base,amp in [(0,'#776f8b',254,25),(1,'#696c84',272,19),(2,'#57677c',291,15)]:
  pts=[(x,int(base+amp*math.sin(x*.016+n)+8*math.sin(x*.044+n))) for x in range(-4,646,4)];d.polygon(pts+[(644,309),(-4,309)],fill=c)
 for _ in range(750):
